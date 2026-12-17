@@ -21,6 +21,13 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "serre.h"
+#include "lcd.h"
+#include "capteurs.h"
+#include "actionneurs.h"
+#include "boutons.h"
+#include "regulation.h"
+#include "led.h"
 
 /* USER CODE END Includes */
 
@@ -31,7 +38,6 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -46,6 +52,12 @@ TIM_HandleTypeDef htim3;
 
 /* USER CODE BEGIN PV */
 
+int mode;
+int reglage;
+int H_min;
+int T_max;
+int pompe;
+int ventilo;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -95,6 +107,20 @@ int main(void)
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
 
+  // Démarrage (figure 1 de l'algorigramme)
+  lcd_init();
+  capteurs_init();
+  actionneurs_init();
+
+  // Valeurs de départ
+  mode = MODE_AUTO;
+  reglage = 1;
+  H_min = 40;
+  T_max = 28;
+  pompe = 0;
+  ventilo = 0;
+  int compteur = 0;
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -104,6 +130,35 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+	    // Un tour de boucle = 20 ms (figure 1 de l'algorigramme)
+	    boutons_lire();
+
+	    // Tous les 25 tours (500 ms) : mesurer, réguler, afficher
+	    if (compteur >= NB_TOURS_MESURE)
+	    {
+	      regulation_executer();
+	      compteur = 0;
+
+	      uint8_t nb_defauts = 0;
+	          if (pompe)   nb_defauts++;
+	          if (ventilo) nb_defauts++;
+
+	          if (mode != MODE_AUTO)
+	            LED_RGB(OFF, OFF, ON);     // bleu  : mode manuel
+	          else if (nb_defauts == 0)
+	            LED_RGB(OFF, ON, OFF);     // vert  : tout est bon
+	          else if (nb_defauts == 1)
+	            LED_RGB(ON, ON, OFF);      // jaune : un seuil pas bon
+	          else
+	            LED_RGB(ON, OFF, OFF);
+	          // rouge : les deux pas bons
+	    }
+
+	    actionneurs_commander(pompe, ventilo);
+
+	    HAL_Delay(DUREE_TOUR_MS);
+	    compteur = compteur + 1;
+
   }
   /* USER CODE END 3 */
 }
@@ -301,6 +356,9 @@ static void MX_GPIO_Init(void)
                           |LCD_D6_Pin|LCD_D7_Pin|LCD_RS_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOA, Led_R_Pin|Led_G_Pin|Led_B_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(LD3_GPIO_Port, LD3_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pins : LCD_E_Pin VENTILO_Pin LCD_D4_Pin LCD_D5_Pin
@@ -324,6 +382,13 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   GPIO_InitStruct.Alternate = GPIO_AF1_USART2;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : Led_R_Pin Led_G_Pin Led_B_Pin */
+  GPIO_InitStruct.Pin = Led_R_Pin|Led_G_Pin|Led_B_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   /*Configure GPIO pins : B2_2_Pin B2_1_Pin B1_2_Pin B1_1_Pin */
