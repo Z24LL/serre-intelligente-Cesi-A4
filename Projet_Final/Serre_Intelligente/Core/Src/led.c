@@ -1,9 +1,3 @@
-/*
- * led.c
- *
- *  Created on: 7 déc. 2026
- *      Author: allan
- */
 
 
 #include "led.h"
