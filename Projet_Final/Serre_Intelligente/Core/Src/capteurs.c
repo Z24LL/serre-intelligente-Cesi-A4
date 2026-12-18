@@ -46,7 +46,7 @@ int capteurs_temperature(void)
 
 int capteurs_humidite(void)
 {
-    // H = 119,8 - 0,0124 x ADC
+    // H = 190,8 - 0,0566 x ADC
     float h = HUM_B - HUM_A * valeur_hum;
 
     if (h < 0.0f)
