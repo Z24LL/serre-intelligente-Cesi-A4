@@ -8,7 +8,7 @@
 extern ADC_HandleTypeDef hadc1;   // l'ADC est créé par CubeMX dans main.c
 
 // Étalonnage du capteur d'humidité (mesuré le 07/12 : air = 2574, eau = 1603)
-// Droite : air = 88 %, eau = 100 %  ->  H = 119,8 - 0,0124 x ADC
+// Droite 2 points : air = 45 %, eau = 100 %  ->  H = 190,8 - 0,0566 x ADC
 #define HUM_A    0.0566f      // pente (% par point ADC)
 #define HUM_B    190.8f     // ordonnée à l'origine (%)
 
